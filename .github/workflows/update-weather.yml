@@ -1,0 +1,90 @@
+name: Update weather data and deploy to GitHub Pages
+
+on:
+  schedule:
+    # 10:00 & 11:00 UTC = 6 AM EDT / 6 AM EST; 17:00 & 18:00 UTC = 1 PM EDT / 1 PM EST.
+    # A time-zone check below keeps only the run that is 6 AM or 1 PM in New York,
+    # so the schedule stays correct across daylight saving time changes.
+    - cron: "0 10,11,17,18 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - name: Decide whether this scheduled run is 6 AM or 1 PM Eastern
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            H=$(TZ=America/New_York date +%H)
+            echo "Scheduled run; current Eastern hour is $H"
+            if [ "$H" = "06" ] || [ "$H" = "13" ]; then
+              echo "deploy=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              echo "Not 6 AM or 1 PM Eastern (DST offset run) - skipping."
+            fi
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.deploy == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.deploy == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow (radar GIF validation)
+        if: steps.gate.outputs.deploy == 'true'
+        run: pip install --disable-pip-version-check pillow
+
+      - name: Fetch NOAA / NWS data and radar loops (deterministic Python, no AI)
+        if: steps.gate.outputs.deploy == 'true'
+        run: python scripts/fetch_weather.py
+
+      - name: Check site files
+        if: steps.gate.outputs.deploy == 'true'
+        run: |
+          test -s site/index.html
+          test -s site/data/weather.json
+          test -s site/data/zcta.json
+          test -s site/radar/kdox_loop.gif
+          test -s site/radar/conus_loop.gif
+          python -c "import json; d=json.load(open('site/data/weather.json')); print(d['updatedAtEt'], 'cities:', d['citiesLoaded']); assert d['citiesLoaded'] >= 8"
+          if grep -riq "open-meteo" site scripts; then echo "Unexpected non-NOAA source reference"; exit 1; fi
+          touch site/.nojekyll
+          ls -la site site/data site/radar
+
+      - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.deploy == 'true'
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.deploy == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

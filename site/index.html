@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Weather Consensus — NOAA / NWS forecasts, alerts &amp; radar</title>
+<meta name="description" content="Free US weather dashboard: NWS official, hourly and gridpoint forecasts side by side, live NWS alerts, and NOAA radar loops for 15 US cities and any US ZIP code.">
+<meta name="theme-color" content="#0b3d6b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b3d6b'/%3E%3Cpath d='M18 40a10 10 0 0 1 2-19.8A14 14 0 0 1 46 24a8 8 0 0 1 0 16z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⛅</span>
+      <div>
+        <h1>US Weather Consensus</h1>
+        <p class="tag">NOAA / National Weather Service data · updated twice daily</p>
+      </div>
+    </div>
+    <p class="updated" id="updated">Loading latest forecast…</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls card" aria-label="Choose a location">
+    <div class="ctl">
+      <label for="citySelect">City</label>
+      <select id="citySelect"></select>
+    </div>
+    <form class="ctl search" id="searchForm" role="search" autocomplete="off">
+      <label for="searchInput">Search city or ZIP code</label>
+      <div class="search-row">
+        <input id="searchInput" type="search" inputmode="search" placeholder="e.g. 19709, Dover, or Boston MA" aria-describedby="searchNote">
+        <button type="submit">Go</button>
+      </div>
+    </form>
+    <p class="note" id="searchNote" hidden></p>
+  </section>
+
+  <div id="alerts" class="alerts" aria-live="polite"></div>
+
+  <section class="hero card" id="hero" aria-live="polite">
+    <p class="loading">Loading weather data…</p>
+  </section>
+
+  <section class="card" id="consensusSection" hidden>
+    <h2>Forecast consensus <span class="sub">NWS products side by side</span></h2>
+    <p class="explain">The National Weather Service publishes the same forecast in several forms. We line them up so you can see how consistent they are. The official and hourly forecasts are what forecasters publish for the public; the raw grid is the underlying digital forecast (NDFD) those products are built from.</p>
+    <div class="table-scroll"><table class="cmp" id="consensusTable"></table></div>
+  </section>
+
+  <section class="card" id="dailySection" hidden>
+    <h2>7-day forecast <span class="sub">NWS official forecast</span></h2>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section class="card" id="hourlySection" hidden>
+    <h2>Next 48 hours <span class="sub">temperature, rain chance &amp; wind</span></h2>
+    <div class="legend">
+      <span><i class="sw temp"></i>Hourly temp °F</span>
+      <span><i class="sw grid"></i>Raw grid temp °F</span>
+      <span><i class="sw rain"></i>Rain chance %</span>
+      <span><i class="sw wind"></i>Wind mph</span>
+    </div>
+    <div class="chart-scroll"><svg id="chart" role="img" aria-label="Hourly temperature, rain chance and wind for the next 48 hours"></svg></div>
+    <details class="hourly-table">
+      <summary>Show hourly table</summary>
+      <div class="table-scroll"><table class="cmp" id="hourlyTable"></table></div>
+    </details>
+  </section>
+
+  <section class="card" id="radarSection" hidden>
+    <h2>NOAA radar <span class="sub">animated loops</span></h2>
+    <div class="radars">
+      <figure>
+        <img id="radarKdox" alt="NOAA KDOX Dover, Delaware radar loop" loading="lazy" width="600" height="550">
+        <figcaption id="radarKdoxCap">Dover, DE (KDOX)</figcaption>
+      </figure>
+      <figure>
+        <img id="radarConus" alt="NOAA national CONUS radar loop" loading="lazy" width="600" height="392">
+        <figcaption id="radarConusCap">National CONUS</figcaption>
+      </figure>
+    </div>
+    <p class="fine">Radar loops are saved from <a href="https://radar.weather.gov/" rel="noopener">radar.weather.gov</a> each time the site refreshes (6 AM and 1 PM ET). For the very latest live radar, open the NOAA site.</p>
+  </section>
+
+  <section class="card" id="sourcesSection">
+    <h2>Data sources</h2>
+    <ul class="sources">
+      <li><strong>NWS Official Forecast</strong> — 7-day day/night forecast from api.weather.gov</li>
+      <li><strong>NWS Hourly Forecast</strong> — hour-by-hour temperature, rain chance, humidity and wind</li>
+      <li><strong>NWS Raw Forecast Grid (NDFD)</strong> — digital gridpoint data: temperature, rain chance, precipitation amount, wind and gusts</li>
+      <li><strong>NWS Active Alerts</strong> — watches, warnings and advisories for the location</li>
+      <li><strong>NWS Station Observations</strong> — latest reading from the nearest reporting weather station</li>
+      <li><strong>NOAA NEXRAD radar</strong> — KDOX (Dover, DE) and national CONUS loops</li>
+      <li><strong>U.S. Census Bureau ZCTA Gazetteer</strong> — ZIP code center points used only to locate searched ZIP codes</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Weather data: <strong>NOAA / National Weather Service</strong> (U.S. Government public domain), via <a href="https://www.weather.gov/" rel="noopener">weather.gov</a> and <a href="https://radar.weather.gov/" rel="noopener">radar.weather.gov</a>. ZIP code locations: U.S. Census Bureau (public domain). This site is not affiliated with or endorsed by NOAA or the National Weather Service.</p>
+    <p><strong>Disclaimer:</strong> For informational purposes only; always follow official NWS warnings for life-safety decisions. Check <a href="https://www.weather.gov/" rel="noopener">weather.gov</a> for the latest official information.</p>
+    <p class="fine">Forecasts refresh automatically at about 6:00 AM and 1:00 PM Eastern Time. Runs entirely in your browser as a free website — no app download needed.</p>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>
